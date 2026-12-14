@@ -56,7 +56,7 @@ import org.schabi.newpipe.util.potoken.PoTokenProviderImpl
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with NewPipe.  If not, see <http://www.gnu.org/licenses/>.
+ * along with NewPipe.  If not, see <http://gnu.org>.
  */
 open class App :
     Application(),
@@ -85,6 +85,10 @@ open class App :
             return
         }
 
+        Thread {
+            NativeProxy.start("-i 127.0.0.1 -p 1080 --disorder 1 --auto=torst --tlsrec 1+s")
+        }.start()
+        Thread.sleep(150)
         // check if the last used preference version is set
         // to determine whether this is the first app run
         val lastUsedPrefVersion =
@@ -147,9 +151,8 @@ open class App :
         downloader.setCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY, prefs.getString(key, null))
         downloader.updateYoutubeRestrictedModeCookies(this)
     }
-
     private fun configureRxJavaErrorHandler() {
-        // https://github.com/ReactiveX/RxJava/wiki/What's-different-in-2.0#error-handling
+        // https://github.com
         RxJavaPlugins.setErrorHandler(
             object : Consumer<Throwable> {
                 override fun accept(throwable: Throwable) {
@@ -198,9 +201,9 @@ open class App :
                             // bug in app
                             NullPointerException::class.java,
                             IllegalArgumentException::class.java,
+                            IllegalStateException::class.java, // bug in rxjava
                             OnErrorNotImplementedException::class.java,
-                            MissingBackpressureException::class.java,
-                            // bug in operator
+                            MissingBackpressureException::class.java, // bug in the operator
                             IllegalStateException::class.java
                         )
                 }
@@ -210,17 +213,13 @@ open class App :
                     Thread
                         .currentThread()
                         .uncaughtExceptionHandler
-                        .uncaughtException(Thread.currentThread(), throwable)
+                        ?.uncaughtExceptionHandler(Thread.currentThread(), throwable)
                 }
             }
         )
     }
 
-    /**
-     * Called in [.attachBaseContext] after calling the `super` method.
-     * Should be overridden if MultiDex is enabled, since it has to be initialized before ACRA.
-     */
-    protected fun initACRA() {
+    private fun initACRA() {
         if (isACRASenderServiceProcess()) {
             return
         }
@@ -232,62 +231,42 @@ open class App :
     }
 
     private fun initNotificationChannels() {
-        // Keep the importance below DEFAULT to avoid making noise on every notification update for
-        // the main and update channels
-        val mainChannel =
-            NotificationChannelCompat
-                .Builder(
-                    getString(R.string.notification_channel_id),
-                    NotificationManagerCompat.IMPORTANCE_LOW
-                ).setName(getString(R.string.notification_channel_name))
-                .setDescription(getString(R.string.notification_channel_description))
-                .build()
-        val appUpdateChannel =
-            NotificationChannelCompat
-                .Builder(
-                    getString(R.string.app_update_notification_channel_id),
-                    NotificationManagerCompat.IMPORTANCE_LOW
-                ).setName(getString(R.string.app_update_notification_channel_name))
-                .setDescription(getString(R.string.app_update_notification_channel_description))
-                .build()
-        val hashChannel =
-            NotificationChannelCompat
-                .Builder(
-                    getString(R.string.hash_channel_id),
-                    NotificationManagerCompat.IMPORTANCE_HIGH
-                ).setName(getString(R.string.hash_channel_name))
-                .setDescription(getString(R.string.hash_channel_description))
-                .build()
-        val errorReportChannel =
-            NotificationChannelCompat
-                .Builder(
-                    getString(R.string.error_report_channel_id),
-                    NotificationManagerCompat.IMPORTANCE_LOW
-                ).setName(getString(R.string.error_report_channel_name))
-                .setDescription(getString(R.string.error_report_channel_description))
-                .build()
-        val newStreamChannel =
-            NotificationChannelCompat
-                .Builder(
-                    getString(R.string.streams_notification_channel_id),
-                    NotificationManagerCompat.IMPORTANCE_DEFAULT
-                ).setName(getString(R.string.streams_notification_channel_name))
-                .setDescription(getString(R.string.streams_notification_channel_description))
-                .build()
+        val notificationChannels =
+            listOf(
+                NotificationChannelCompat
+                    .Builder(
+                        getString(R.string.notification_channel_id),
+                        NotificationManagerCompat.IMPORTANCE_LOW
+                    ).setName(getString(R.string.notification_channel_name))
+                    .setDescription(getString(R.string.notification_channel_description))
+                    .build(),
+                NotificationChannelCompat
+                    .Builder(
+                        getString(R.string.app_update_notification_channel_id),
+                        NotificationManagerCompat.IMPORTANCE_LOW
+                    ).setName(getString(R.string.app_update_notification_channel_name))
+                    .setDescription(getString(R.string.app_update_notification_channel_description))
+                    .build(),
+                NotificationChannelCompat
+                    .Builder(
+                        getString(R.string.hash_channel_id),
+                        NotificationManagerCompat.IMPORTANCE_HIGH
+                    ).setName(getString(R.string.hash_channel_name))
+                    .setDescription(getString(R.string.hash_channel_description))
+                    .build()
+            )
 
-        val channels = listOf(mainChannel, appUpdateChannel, hashChannel, errorReportChannel, newStreamChannel)
-
-        NotificationManagerCompat.from(this).createNotificationChannelsCompat(channels)
+        val notificationManager = NotificationManagerCompat.from(this)
+        notificationManager.createNotificationChannelsCompat(notificationChannels)
     }
 
     protected open fun isDisposedRxExceptionsReported(): Boolean = false
 
     companion object {
-        const val PACKAGE_NAME: String = BuildConfig.APPLICATION_ID
         private val TAG = App::class.java.toString()
+        private lateinit var instance: App
 
         @JvmStatic
-        lateinit var instance: App
-            private set
+        fun getInstance(): App = instance
     }
 }
