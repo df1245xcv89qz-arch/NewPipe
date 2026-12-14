@@ -105,7 +105,6 @@ configure<ApplicationExtension> {
             }
         }
     }
-
     lint {
         lintConfig = file("lint.xml")
         // Continue the debug build even when errors are found
@@ -217,7 +216,6 @@ sonar {
         property("sonar.host.url", "https://sonarcloud.io")
     }
 }
-
 dependencies {
     // Desugaring
     coreLibraryDesugaring(libs.android.desugar)
@@ -264,22 +262,80 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     // Third-party libraries
-    implementation(libs.bundles.rxjava3)
-    implementation(libs.bundles.groupie)
-    implementation(libs.bundles.acra)
-    implementation(libs.bundles.exoplayer)
-    implementation(libs.bundles.markwon)
-    implementation(libs.bundles.aboutlibraries)
-    implementation(libs.bundles.coil)
-    implementation(libs.okhttp)
-    implementation(libs.prettytime)
-    implementation(libs.jsoup)
-    implementation(libs.phoenix)
-    implementation(libs.filepicker)
-    implementation(libs.noexception)
-    implementation(libs.google.auto.service)
-    kapt(libs.google.auto.service)
-    implementation(libs.androidx.room.paging)
-    implementation(libs.androidx.paging.runtime)
-    implementation(libs.androidx.paging.rxjava3)
+    implementation(libs.squareup.okhttp.brotli)
+
+    // Media player
+    implementation(libs.google.exoplayer.core)
+    implementation(libs.google.exoplayer.dash)
+    implementation(libs.google.exoplayer.database)
+    implementation(libs.google.exoplayer.datasource)
+    implementation(libs.google.exoplayer.hls)
+    implementation(libs.google.exoplayer.mediasession)
+    implementation(libs.google.exoplayer.smoothstreaming)
+    implementation(libs.google.exoplayer.ui)
+
+    // Manager for complex RecyclerView layouts
+    implementation(libs.lisawray.groupie.core)
+    implementation(libs.lisawray.groupie.viewbinding)
+
+    // Image loading
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
+    // Markdown library for Android
+    implementation(libs.noties.markwon.core)
+    implementation(libs.noties.markwon.linkify)
+
+    // Crash reporting
+    implementation(libs.acra.core)
+    compileOnly(libs.google.autoservice.annotations)
+    ksp(libs.zacsweers.autoservice.compiler)
+
+    // Properly restarting
+    implementation(libs.jakewharton.phoenix)
+
+    // Reactive extensions for Java VM
+    implementation(libs.reactivex.rxjava)
+    implementation(libs.reactivex.rxandroid)
+    // RxJava binding APIs for Android UI widgets
+    implementation(libs.jakewharton.rxbinding)
+
+    // Date and time formatting
+    implementation(libs.ocpsoft.prettytime)
+
+    // Debugging and memory leak detection
+    debugImplementation(libs.squareup.leakcanary.watcher)
+    debugImplementation(libs.squareup.leakcanary.plumber)
+    debugImplementation(libs.squareup.leakcanary.core)
+    // Debug bridge for Android
+    debugImplementation(libs.facebook.stetho.core)
+    debugImplementation(libs.facebook.stetho.okhttp3)
+
+    // Testing
+    testImplementation(libs.junit)
+    testImplementation(libs.mockito.core)
+
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.runner)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.assertj.core)
+    androidTestImplementation(libs.androidx.sqlite.bundled)
+    androidTestImplementation(libs.jetbrains.coroutines.test)
+}
+
+aboutLibraries {
+    collect {
+        configPath = file("../config/aboutlibraries")
+    }
+    export {
+        outputFile = file("../shared/src/androidMain/assets/aboutlibraries.json")
+        prettyPrint = true
+        excludeFields.addAll("organization", "scm", "funding")
+    }
+    library {
+        exclusionPatterns = listOf(
+            Pattern.compile("^com\\.github\\.TeamNewPipe:NewPipeExtractor$"),
+            Pattern.compile("^com\\.evernote:android-state$")
+        )
+    }
 }
